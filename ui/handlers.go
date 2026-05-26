@@ -60,11 +60,11 @@ func (m *Model) handleKeys(msg tea.KeyMsg) tea.Cmd {
 		return m.updateProgressBar()
 
 	case key.Matches(msg, keyMap.Skip):
-		m.recordSession()
+		m.recordSession(true)
 		return m.nextSession()
 
 	case key.Matches(msg, keyMap.Quit):
-		m.recordSession()
+		m.recordSession(true)
 		return m.Quit()
 
 	default:
@@ -171,7 +171,7 @@ func (m Model) getPercent() float64 {
 func (m *Model) handleCompletion() tea.Cmd {
 	log.Println("timer completed")
 
-	m.recordSession()
+	m.recordSession(false)
 
 	ctx, cancel := context.WithTimeout(context.Background(), actions.CommandTimeout)
 	m.commandsCancel = cancel
@@ -268,22 +268,28 @@ func (m *Model) startSession(taskType config.TaskType, task config.Task, isShort
 	)
 }
 
-// records the current session into the session summary
-func (m *Model) recordSession() {
-	// ignore very short or zero duration sessions
-	if m.elapsed < time.Second {
-		return
+func shouldRecord(elapsed time.Duration, isShortSession, force bool) bool {
+	if isShortSession {
+		return false
 	}
+	return force || elapsed >= time.Second
+}
 
-	// short sessions extend the current session without incrementing the count
+// records the current session into the session summary and database.
+// force bypasses the minimum elapsed threshold (used for skip and quit).
+func (m *Model) recordSession(force bool) {
+	// short sessions only add to duration, never to session count
 	if m.isShortSession {
 		m.sessionSummary.AddDuration(m.currentTaskType, m.elapsed)
 		return
 	}
 
+	if !shouldRecord(m.elapsed, m.isShortSession, force) {
+		return
+	}
+
 	m.sessionSummary.AddSession(m.currentTaskType, m.elapsed)
 
-	// return if no database is configured
 	if m.repo == nil {
 		return
 	}

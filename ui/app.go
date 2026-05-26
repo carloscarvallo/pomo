@@ -2,6 +2,7 @@
 package ui
 
 import (
+	"github.com/Bahaaio/pomo/build"
 	"github.com/Bahaaio/pomo/ui/confirm"
 	"github.com/charmbracelet/bubbles/progress"
 	"github.com/charmbracelet/bubbles/timer"
@@ -63,10 +64,11 @@ func (m Model) View() string {
 	content += m.buildProgressBar()
 
 	help := m.buildHelpView()
+	commit := lipgloss.NewStyle().Faint(true).Render(build.Commit)
 
 	return lipgloss.Place(
 		m.width, m.height,
 		lipgloss.Center, lipgloss.Center,
-		lipgloss.JoinVertical(lipgloss.Center, content, help),
+		lipgloss.JoinVertical(lipgloss.Center, content, help, commit),
 	)
 }

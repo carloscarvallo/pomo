@@ -19,7 +19,7 @@ builds:
       - amd64
       - arm64
     ldflags:
-      - -s -w
+      - -s -w -X github.com/Bahaaio/pomo/build.Commit={{.ShortCommit}}
 
 changelog:
   sort: asc
