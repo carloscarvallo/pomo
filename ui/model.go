@@ -95,7 +95,7 @@ func NewModel(taskType config.TaskType, cfg config.Config) Model {
 		currentTask:     *task,
 		sessionSummary:  sessionSummary,
 		longBreak:       cfg.LongBreak,
-		cyclePosition:   1,
+		cyclePosition:   todayCyclePosition(repo, cfg.LongBreak),
 
 		useTimerArt:     cfg.ASCIIArt.Enabled,
 		timerFont:       timerFont,
@@ -103,6 +103,18 @@ func NewModel(taskType config.TaskType, cfg config.Config) Model {
 
 		repo: repo,
 	}
+}
+
+func todayCyclePosition(repo *db.SessionRepo, longBreak config.LongBreak) int {
+	if !longBreak.Enabled || longBreak.After <= 0 || repo == nil {
+		return 1
+	}
+	count, err := repo.GetTodayBreakCount()
+	if err != nil {
+		log.Println("failed to get today's break count:", err)
+		return 1
+	}
+	return (count % longBreak.After) + 1
 }
 
 type SessionState byte

@@ -32,6 +32,17 @@ func (r *SessionRepo) CreateSession(startedAt time.Time, duration time.Duration,
 	return nil
 }
 
+// GetTodayBreakCount returns the number of break sessions recorded today.
+func (r *SessionRepo) GetTodayBreakCount() (int, error) {
+	today := time.Now().Format(DateFormat)
+	var count int
+	err := r.db.Get(&count,
+		"SELECT COUNT(*) FROM sessions WHERE type = 'break' AND date(started_at) = ?",
+		today,
+	)
+	return count, err
+}
+
 // GetAllTimeStats retrieves aggregate statistics across all sessions.
 func (r *SessionRepo) GetAllTimeStats() (AllTimeStats, error) {
 	var totalStats AllTimeStats
